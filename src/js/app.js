@@ -42,6 +42,7 @@ const removerAluno = (aluno) => alunos.splice(alunos.indexOf(aluno), 1);
 
 const limparFormulario = () => {
   formulario.reset();
+  formulario.classList.remove('was-validated');
   alunoEmEdicao = null;
   botaoSalvar.textContent = 'Cadastrar';
   botaoCancelar.hidden = true;
@@ -52,11 +53,13 @@ const carregarNoFormulario = (aluno) => {
   campoIdade.value = aluno.idade;
   campoCurso.value = aluno.curso;
   campoNota.value = aluno.notaFinal;
+  formulario.classList.remove('was-validated');
 
   alunoEmEdicao = aluno;
   botaoSalvar.textContent = 'Salvar alterações';
   botaoCancelar.hidden = false;
   campoNome.focus();
+  renderizarTabela();
 };
 
 // tabela
@@ -67,9 +70,19 @@ const criarCelula = (texto) => {
   return celula;
 };
 
-const criarBotao = (rotulo, aoClicar) => {
+const criarSituacao = (aluno) => {
+  const selo = document.createElement('span');
+  selo.className = aluno.isAprovado() ? 'badge text-bg-success' : 'badge text-bg-danger';
+  selo.textContent = aluno.isAprovado() ? 'Aprovado' : 'Reprovado';
+  const celula = document.createElement('td');
+  celula.appendChild(selo);
+  return celula;
+};
+
+const criarBotao = (rotulo, classe, aoClicar) => {
   const botao = document.createElement('button');
   botao.type = 'button';
+  botao.className = `btn btn-sm ${classe}`;
   botao.textContent = rotulo;
   botao.addEventListener('click', aoClicar);
   return botao;
@@ -81,6 +94,7 @@ const renderizarTabela = () => {
   if (alunos.length === 0) {
     const celula = criarCelula('Nenhum aluno cadastrado.');
     celula.colSpan = 6;
+    celula.className = 'text-center text-body-secondary py-4';
     const linha = document.createElement('tr');
     linha.appendChild(celula);
     corpoTabela.appendChild(linha);
@@ -89,10 +103,11 @@ const renderizarTabela = () => {
 
   alunos.forEach((aluno) => {
     const acoes = document.createElement('td');
-    acoes.appendChild(criarBotao('Editar', function () {
+    acoes.className = 'text-nowrap';
+    acoes.appendChild(criarBotao('Editar', 'btn-outline-primary me-2', function () {
       carregarNoFormulario(aluno);
     }));
-    acoes.appendChild(criarBotao('Excluir', function () {
+    acoes.appendChild(criarBotao('Excluir', 'btn-outline-danger', function () {
       removerAluno(aluno);
       if (aluno === alunoEmEdicao) {
         limparFormulario();
@@ -102,11 +117,14 @@ const renderizarTabela = () => {
     }));
 
     const linha = document.createElement('tr');
+    if (aluno === alunoEmEdicao) {
+      linha.className = 'table-warning';
+    }
     linha.appendChild(criarCelula(aluno.nome));
     linha.appendChild(criarCelula(aluno.idade));
     linha.appendChild(criarCelula(aluno.curso));
     linha.appendChild(criarCelula(aluno.notaFinal));
-    linha.appendChild(criarCelula(aluno.isAprovado() ? 'Aprovado' : 'Reprovado'));
+    linha.appendChild(criarSituacao(aluno));
     linha.appendChild(acoes);
     corpoTabela.appendChild(linha);
   });
@@ -169,12 +187,13 @@ const renderizarRelatorio = () => {
   listaRelatorio.innerHTML = '';
 
   if (relatorio.linhas.length === 0) {
-    listaRelatorio.innerHTML = '<li>Nenhum dado para exibir.</li>';
+    listaRelatorio.innerHTML = '<li class="list-group-item">Nenhum dado para exibir.</li>';
     return;
   }
 
   relatorio.linhas.forEach((linha) => {
     const item = document.createElement('li');
+    item.className = 'list-group-item';
     item.textContent = linha;
     listaRelatorio.appendChild(item);
   });
@@ -188,15 +207,11 @@ const atualizarTela = () => {
 // botões do formulário
 
 botaoSalvar.addEventListener('click', function (evento) {
-  // se tiver campo errado deixa o navegador avisar
-  if (!formulario.checkValidity()) {
-    return;
-  }
   evento.preventDefault();
 
-  // o required deixa passar nome só com espaços
-  if (campoNome.value.trim() === '') {
-    alert('Informe o nome do aluno.');
+  // se tiver campo errado o Bootstrap mostra a mensagem embaixo dele
+  if (!formulario.checkValidity()) {
+    formulario.classList.add('was-validated');
     return;
   }
 
@@ -217,6 +232,7 @@ botaoSalvar.addEventListener('click', function (evento) {
 
 botaoCancelar.addEventListener('click', function () {
   limparFormulario();
+  renderizarTabela();
 });
 
 // botões dos relatórios
